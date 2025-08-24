@@ -1,0 +1,159 @@
+{% extends "partials/base.html" %}
+
+{% block title %}Google Indexing API - Single URL{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="page-content">
+        <div class="container-fluid">
+
+            <div class="row">
+                <div class="col-12">
+                    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                        <h4 class="mb-sm-0">Google Indexing API - Submit Single URL</h4>
+                        <div class="page-title-right">
+                            <ol class="breadcrumb m-0">
+                                <li class="breadcrumb-item"><a href="{{ url_for('dashboards.index') }}">Dashboards</a></li> {# *** VERIFY ENDPOINT *** #}
+                                <li class="breadcrumb-item active">Indexing API</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="message-area-index"></div>
+
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="card">
+                         <div class="card-header">
+                            <h5 class="card-title mb-0">Submit URL to Google</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted">Select a website, enter a single URL, choose the action, and submit it to the Google Indexing API. Ensure API settings are configured.</p>
+                            <form id="indexing-form">
+                                 <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label for="index_website_select" class="form-label">Select Website <span class="text-danger">*</span></label>
+                                        <select class="form-select" id="index_website_select" required>
+                                            <option value="" selected disabled>-- Select Website --</option>
+                                            {% for website in websites %}
+                                                <option value="{{ website.id }}">{{ website.website_name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <label for="index_url" class="form-label">URL to Submit <span class="text-danger">*</span></label>
+                                        <input type="url" class="form-control" id="index_url" placeholder="https://yourdomain.com/your-page-slug/" required>
+                                    </div>
+                                     <div class="col-md-3">
+                                        <label for="index_action" class="form-label">Action <span class="text-danger">*</span></label>
+                                        <select class="form-select" id="index_action" required>
+                                            <option value="URL_UPDATED" selected>URL Updated</option>
+                                            <option value="URL_DELETED">URL Deleted</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <button type="submit" class="btn btn-primary" id="submit-index-btn">
+                                            <span id="submit-index-text">Submit to Google</span>
+                                            <span id="submit-index-spinner" class="spinner-border spinner-border-sm" style="display: none;" role="status" aria-hidden="true"></span>
+                                        </button>
+                                        <a href="{{ url_for('apps.api_index_settings_page') }}" class="btn btn-secondary ms-2">API Settings</a> {# *** VERIFY ENDPOINT *** #}
+                                    </div>
+                                </div>
+                            </form>
+                             <div id="index-result-area" class="mt-4" style="display: none;">
+                                <h6>API Response:</h6>
+                                <pre><code id="index-result-code"></code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div> </div> </div> {% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('indexing-form');
+        const submitBtn = document.getElementById('submit-index-btn');
+        const submitText = document.getElementById('submit-index-text');
+        const submitSpinner = document.getElementById('submit-index-spinner');
+        const messageArea = document.getElementById('message-area-index');
+        const resultArea = document.getElementById('index-result-area');
+        const resultCode = document.getElementById('index-result-code');
+
+        function displayIndexMessage(message, type = 'info') {
+            const alertClass = `alert-${type}`;
+            const alertHtml = `
+                <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>`;
+            messageArea.innerHTML = alertHtml;
+        }
+
+        function setIndexLoading(isLoading) {
+             if (isLoading) {
+                submitBtn.disabled = true;
+                submitText.style.display = 'none';
+                submitSpinner.style.display = 'inline-block';
+            } else {
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline';
+                submitSpinner.style.display = 'none';
+            }
+        }
+
+        form.addEventListener('submit', async function(event) {
+            event.preventDefault();
+            messageArea.innerHTML = '';
+            resultArea.style.display = 'none';
+            resultCode.textContent = '';
+
+            const websiteId = document.getElementById('index_website_select').value;
+            const url = document.getElementById('index_url').value;
+            const action = document.getElementById('index_action').value;
+
+            if (!websiteId || !url || !action) {
+                displayIndexMessage('Please select a website, enter a URL, and choose an action.', 'warning');
+                return;
+            }
+
+            setIndexLoading(true);
+
+            try {
+                const response = await fetch("{{ url_for('apps.submit_indexing_request') }}", { // *** VERIFY ENDPOINT ***
+                     method: 'POST',
+                     headers: {
+                        'Content-Type': 'application/json',
+                        // Add CSRF token header if needed
+                     },
+                     body: JSON.stringify({
+                        website_id: websiteId,
+                        url: url,
+                        action: action
+                     })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || `HTTP error! status: ${response.status}`);
+                }
+
+                displayIndexMessage(data.message || 'Request submitted successfully.', 'success');
+                resultCode.textContent = JSON.stringify(data, null, 2); // Pretty print JSON response
+                resultArea.style.display = 'block';
+
+
+            } catch (error) {
+                 console.error('Error submitting indexing request:', error);
+                 displayIndexMessage(`Error: ${error.message}`, 'danger');
+            } finally {
+                 setIndexLoading(false);
+            }
+        });
+    });
+</script>
+{% endblock %}

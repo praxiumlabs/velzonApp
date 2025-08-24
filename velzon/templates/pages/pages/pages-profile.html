@@ -1,0 +1,164 @@
+{% extends "partials/base.html" %}
+
+{% block title %}
+My Profile | Website Management Hub
+{% endblock title %}
+
+{% block content %}
+<div class="main-content">
+    <div class="page-content">
+        <div class="container-fluid">
+
+            <div class="profile-foreground position-relative mx-n4 mt-n4">
+                <div class="profile-wid-bg">
+                    <img src="{{ url_for('static', filename='images/profile-bg.jpg') }}" alt="Profile Background" class="bg-img" style="object-fit: cover; width: 100%; height: 100%;">
+                </div>
+                <div class="pt-4 mb-4 mb-lg-3 pb-lg-4 profile-wrapper-content">
+                    <div class="row g-4">
+                        <div class="col-auto">
+                            <div class="avatar-lg">
+                                <img src="{{ url_for('static', filename='images/users/' + (current_user.profile_picture or 'default-avatar.png')) }}"
+                                     alt="{{ current_user.name or 'User' }}'s Avatar"
+                                     class="img-thumbnail rounded-circle"
+                                     style="width: 100px; height: 100px; object-fit: cover;">
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="p-2">
+                                <h3 class="text-white mb-1">{{ current_user.name or 'Welcome' }}</h3>
+                                <p class="text-white text-opacity-75"><i class="mdi mdi-tag-outline me-1"></i> {{ current_user.role or 'Website Manager' }}</p>
+                                <ul class="list-inline social-links mb-0">
+                                    <li class="list-inline-item">
+                                        <a href="{{ current_user.twitter_url or '#' }}" class="text-white text-opacity-75"><i class="ri-twitter-fill fs-18"></i></a>
+                                    </li>
+                                    <li class="list-inline-item">
+                                        <a href="{{ current_user.facebook_url or '#' }}" class="text-white text-opacity-75"><i class="ri-facebook-fill fs-18"></i></a>
+                                    </li>
+                                    <li class="list-inline-item">
+                                        <a href="{{ current_user.linkedin_url or '#' }}" class="text-white text-opacity-75"><i class="ri-linkedin-fill fs-18"></i></a>
+                                    </li>
+                                    <li class="list-inline-item">
+                                        <a href="{{ current_user.github_url or '#' }}" class="text-white text-opacity-75"><i class="ri-github-fill fs-18"></i></a>
+                                    </li>
+                                    </ul>
+                            </div>
+                        </div>
+                        <div class="col-auto d-none d-lg-block">
+                            <div class="hstack gap-3 mt-4 mt-lg-0">
+                                <button type="button" class="btn btn-soft-info"><i class="mdi mdi-pencil-outline align-bottom me-1"></i> Edit Profile</button>
+                                <button type="button" class="btn btn-soft-success"><i class="mdi mdi-message-outline align-bottom me-1"></i> Send Message</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-lg-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title mb-3"><i class="mdi mdi-account-details-outline me-2"></i> Personal Information</h5>
+                            <table class="table table-borderless mb-0">
+                                <tbody>
+                                    <tr>
+                                        <th scope="row" class="fw-semibold">Full Name:</th>
+                                        <td>{{ current_user.name or 'Not Available'}}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" class="fw-semibold">Email:</th>
+                                        <td><a href="mailto:{{ current_user.email or '#' }}">{{ current_user.email or 'Not Available'}}</a></td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" class="fw-semibold">Phone:</th>
+                                        <td><a href="tel:{{ current_user.phone or '#' }}">{{ current_user.phone or 'Not Available' }}</a></td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" class="fw-semibold">Location:</th>
+                                        <td><i class="mdi mdi-map-marker-outline align-middle me-1"></i> {{ current_user.location or 'Not Specified' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" class="fw-semibold">Member Since:</th>
+                                        <td>{{ current_user.member_since.strftime('%Y-%m-%d') if current_user.member_since else 'Unknown' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" class="fw-semibold">Bio:</th>
+                                        <td>{{ current_user.bio or 'No bio added yet.' }}</td>
+                                    </tr>
+                                    </tbody>
+                            </table>
+                            <div class="mt-3">
+                                <a href="" class="btn btn-sm btn-outline-primary"><i class="mdi mdi-pencil-outline align-middle me-1"></i> Edit Information</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title mb-3"><i class="mdi mdi-account-cog-outline me-2"></i> Account Management</h5>
+                            <div class="list-group">
+                                <a href="/account/settings" class="list-group-item list-group-item-action"><i class="mdi mdi-cog-outline align-middle me-1"></i> Account Settings</a>
+                                <a href="/account/password/change" class="list-group-item list-group-item-action"><i class="mdi mdi-lock-outline align-middle me-1"></i> Change Password</a>
+                                <a href="/apps/manage-websites" class="list-group-item list-group-item-action"><i class="mdi mdi-web align-middle me-1"></i> Manage Websites ({{ current_user.websites|length }})</a>
+                                <a href="/apps/api-index-settings" class="list-group-item list-group-item-action"><i class="mdi mdi-key-outline align-middle me-1"></i> API Index Settings</a>
+                                <a href="/account/notifications" class="list-group-item list-group-item-action"><i class="mdi mdi-bell-outline align-middle me-1"></i> Notifications <span class="badge bg-info float-end">3</span></a>
+                                <a href="/account/logout" class="list-group-item list-group-item-action text-danger"><i class="mdi mdi-logout align-middle me-1"></i> Logout</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mt-4">
+                        <div class="card-body">
+                            <h5 class="card-title mb-3"><i class="mdi mdi-history me-2"></i> Recent Activity</h5>
+                            <ul class="list-unstyled activity-list">
+                                <li class="activity-item">
+                                    <div class="d-flex align-items-center">
+                                        <div class="flex-shrink-0">
+                                            <div class="avatar-xs">
+                                                <span class="avatar-title bg-soft-primary text-primary rounded-circle">
+                                                    <i class="ri-add-line"></i>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <h6 class="mb-1">Added new website <a href="#">my-new-site.com</a></h6>
+                                            <small class="text-muted">2 hours ago</small>
+                                        </div>
+                                    </div>
+                                </li>
+                                <li class="activity-item">
+                                    <div class="d-flex align-items-center">
+                                        <div class="flex-shrink-0">
+                                            <div class="avatar-xs">
+                                                <span class="avatar-title bg-soft-warning text-warning rounded-circle">
+                                                    <i class="ri-edit-line"></i>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <h6 class="mb-1">Edited title for <a href="#">existing-site.net</a></h6>
+                                            <small class="text-muted">1 day ago</small>
+                                        </div>
+                                    </div>
+                                </li>
+                                <li class="activity-item">
+                                    <div class="d-flex align-items-center">
+                                        <div class="flex-shrink-0">
+                                            <div class="avatar-xs">
+                                                <span class="avatar-title bg-soft-danger text-danger rounded-circle">
+                                                    <i class="ri-delete-bin-line"></i>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <h6 class="mb-1">Removed website <a href="#">old-website.org</a></h6>
+                                            <small class="text-muted">3 days ago</small>
+                                        </div>
+                                    </div>
+                                </li>
+                                </ul>
+                        </div>
+                    </div>
+                </div>
+            </div> </div> </div> </div> {% endblock content %}

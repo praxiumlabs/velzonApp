@@ -1,0 +1,222 @@
+{% extends "partials/base.html" %}
+
+{% block title %}Google Indexing API - Bulk Submit{% endblock %}
+
+{% block extracss %}
+<style>
+    #bulk-results-table td, #bulk-results-table th {
+        font-size: 0.9em;
+        vertical-align: middle;
+    }
+     #bulk-results-table pre {
+        max-height: 100px;
+        overflow-y: auto;
+        background-color: #f8f9fa;
+        padding: 5px;
+        font-size: 0.8em;
+        white-space: pre-wrap;
+        word-break: break-all;
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="main-content">
+    <div class="page-content">
+        <div class="container-fluid">
+
+            <div class="row">
+                <div class="col-12">
+                    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                        <h4 class="mb-sm-0">Google Indexing API - Bulk Submit URLs</h4>
+                        <div class="page-title-right">
+                            <ol class="breadcrumb m-0">
+                                <li class="breadcrumb-item"><a href="{{ url_for('dashboards.index') }}">Dashboards</a></li> {# *** VERIFY ENDPOINT *** #}
+                                <li class="breadcrumb-item"><a href="{{ url_for('apps.api_index_page') }}">Indexing API</a></li> {# *** VERIFY ENDPOINT *** #}
+                                <li class="breadcrumb-item active">Bulk Submit</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="message-area-bulk"></div>
+
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="card">
+                         <div class="card-header">
+                            <h5 class="card-title mb-0">Submit URLs in Bulk</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted">Select a website, paste multiple URLs (one per line), choose the action, and submit them to the Google Indexing API. Submissions are processed sequentially.</p>
+                            <form id="bulk-indexing-form">
+                                 <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label for="bulk_website_select" class="form-label">Select Website <span class="text-danger">*</span></label>
+                                        <select class="form-select" id="bulk_website_select" required>
+                                            <option value="" selected disabled>-- Select Website --</option>
+                                            {% for website in websites %}
+                                                <option value="{{ website.id }}">{{ website.website_name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                     <div class="col-md-5">
+                                        <label for="bulk_urls" class="form-label">URLs to Submit (one per line) <span class="text-danger">*</span></label>
+                                        <textarea class="form-control" id="bulk_urls" rows="8" placeholder="Paste URLs here..." required></textarea>
+                                    </div>
+                                     <div class="col-md-3">
+                                        <label for="bulk_action" class="form-label">Action <span class="text-danger">*</span></label>
+                                        <select class="form-select" id="bulk_action" required>
+                                            <option value="URL_UPDATED" selected>URL Updated</option>
+                                            <option value="URL_DELETED">URL Deleted</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <button type="submit" class="btn btn-primary" id="submit-bulk-btn">
+                                            <span id="submit-bulk-text">Submit Bulk Request</span>
+                                            <span id="submit-bulk-spinner" class="spinner-border spinner-border-sm" style="display: none;" role="status" aria-hidden="true"></span>
+                                        </button>
+                                         <a href="{{ url_for('apps.api_index_settings_page') }}" class="btn btn-secondary ms-2">API Settings</a> {# *** VERIFY ENDPOINT *** #}
+                                    </div>
+                                </div>
+                            </form>
+                             <div id="bulk-result-area" class="mt-4" style="display: none;">
+                                <h6 id="bulk-result-summary">API Response Summary:</h6>
+                                <div class="table-responsive mt-3">
+                                    <table class="table table-bordered table-sm" id="bulk-results-table">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>URL</th>
+                                                <th>Status</th>
+                                                <th>Detail</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {# Results will be populated here by JS #}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div> </div> </div> {% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('bulk-indexing-form');
+        const submitBtn = document.getElementById('submit-bulk-btn');
+        const submitText = document.getElementById('submit-bulk-text');
+        const submitSpinner = document.getElementById('submit-bulk-spinner');
+        const messageArea = document.getElementById('message-area-bulk');
+        const resultArea = document.getElementById('bulk-result-area');
+        const resultSummary = document.getElementById('bulk-result-summary');
+        const resultTableBody = document.querySelector('#bulk-results-table tbody');
+
+        function displayBulkMessage(message, type = 'info') {
+            const alertClass = `alert-${type}`;
+            const alertHtml = `
+                <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>`;
+            messageArea.innerHTML = alertHtml;
+        }
+
+         function setBulkLoading(isLoading) {
+             if (isLoading) {
+                submitBtn.disabled = true;
+                submitText.style.display = 'none';
+                submitSpinner.style.display = 'inline-block';
+            } else {
+                submitBtn.disabled = false;
+                submitText.style.display = 'inline';
+                submitSpinner.style.display = 'none';
+            }
+        }
+
+
+        form.addEventListener('submit', async function(event) {
+            event.preventDefault();
+            messageArea.innerHTML = '';
+            resultArea.style.display = 'none';
+            resultTableBody.innerHTML = ''; // Clear previous results
+
+            const websiteId = document.getElementById('bulk_website_select').value;
+            const urlsText = document.getElementById('bulk_urls').value;
+            const action = document.getElementById('bulk_action').value;
+
+            const urls = urlsText.split('\n').map(url => url.trim()).filter(url => url); // Split, trim, remove empty lines
+
+            if (!websiteId || urls.length === 0 || !action) {
+                displayBulkMessage('Please select a website, enter at least one URL, and choose an action.', 'warning');
+                return;
+            }
+
+            setBulkLoading(true);
+            displayBulkMessage(`Submitting ${urls.length} URLs... This may take some time.`, 'info');
+
+
+            try {
+                const response = await fetch("{{ url_for('apps.submit_bulk_indexing_request') }}", { // *** VERIFY ENDPOINT ***
+                     method: 'POST',
+                     headers: {
+                        'Content-Type': 'application/json',
+                        // Add CSRF token header if needed
+                     },
+                     body: JSON.stringify({
+                        website_id: websiteId,
+                        urls: urls,
+                        action: action
+                     })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    // Error message might be in data.error or data.message
+                    throw new Error(data.error || data.message || `HTTP error! status: ${response.status}`);
+                }
+
+                // Display overall message
+                displayBulkMessage(data.message || 'Bulk processing complete.', 'success');
+
+                // Populate results table
+                resultSummary.textContent = data.message || 'Bulk processing complete.';
+                if (data.results) {
+                     Object.entries(data.results).forEach(([url, result]) => {
+                        const row = resultTableBody.insertRow();
+                        const urlCell = row.insertCell();
+                        const statusCell = row.insertCell();
+                        const detailCell = row.insertCell();
+
+                        urlCell.textContent = url;
+                        statusCell.innerHTML = result.status === 'success'
+                            ? '<span class="badge bg-success">Success</span>'
+                            : '<span class="badge bg-danger">Error</span>';
+
+                        // Display detail - might be JSON object or string
+                        if (typeof result.detail === 'object') {
+                             detailCell.innerHTML = `<pre><code>${JSON.stringify(result.detail, null, 2)}</code></pre>`;
+                        } else {
+                             detailCell.textContent = result.detail;
+                        }
+                     });
+                     resultArea.style.display = 'block';
+                }
+
+
+            } catch (error) {
+                 console.error('Error submitting bulk indexing request:', error);
+                 displayBulkMessage(`Error: ${error.message}`, 'danger');
+            } finally {
+                 setBulkLoading(false);
+            }
+        });
+    });
+</script>
+{% endblock %}

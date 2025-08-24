@@ -1,0 +1,317 @@
+{% extends "partials/base.html" %}
+
+{% block title %}Single Page Editor{% endblock %}
+
+{% block extracss %}
+<style>
+    .tag-textarea {
+        min-height: 60px;
+        font-family: monospace;
+        font-size: 0.9em;
+    }
+    .tag-label {
+        font-weight: bold;
+        margin-bottom: 0.3rem;
+        display: block;
+        font-size: 0.9em;
+        color: #555;
+    }
+    #loading-spinner, #save-spinner {
+        display: none; /* Hide spinners initially */
+    }
+    .editor-section {
+        border: 1px solid #e9ecef;
+        padding: 1.5rem;
+        border-radius: 0.3rem;
+        background-color: #f8f9fa;
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="main-content">
+    <div class="page-content">
+        <div class="container-fluid">
+
+            <div class="row">
+                <div class="col-12">
+                    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                        <h4 class="mb-sm-0">Single Page Editor</h4>
+                        <div class="page-title-right">
+                            <ol class="breadcrumb m-0">
+                                <li class="breadcrumb-item"><a href="{{ url_for('dashboards.index') }}">Dashboards</a></li> {# *** VERIFY ENDPOINT *** #}
+                                <li class="breadcrumb-item active">Single Page Editor</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="message-area"></div>
+
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Load Page Content</h5>
+                        </div>
+                        <div class="card-body">
+                             <div class="row g-3 align-items-end">
+                                <div class="col-md-5">
+                                    <label for="website_select" class="form-label">Select Website <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="website_select" required>
+                                        <option value="" selected disabled>-- Select Website --</option>
+                                        {% for website in websites %}
+                                            <option value="{{ website.id }}">{{ website.website_name }} ({{ website.website_url }})</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-5">
+                                    <label for="page_url" class="form-label">Page/Post URL <span class="text-danger">*</span></label>
+                                    <input type="url" class="form-control" id="page_url" placeholder="https://yourdomain.com/your-page-slug/" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="button" class="btn btn-primary w-100" id="fetch-button">
+                                        <span id="fetch-text">Fetch Content</span>
+                                        <span id="loading-spinner" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div></div></div></div><div class="row">
+                <div class="col-lg-12">
+                    <div id="editor-area" style="display: none;"> {# Hidden until content is fetched #}
+                        <div class="card">
+                             <div class="card-header">
+                                <h5 class="card-title mb-0">Edit Content</h5>
+                            </div>
+                            <div class="card-body">
+                                <form id="edit-form">
+                                    <input type="hidden" id="edit_post_id">
+                                    <input type="hidden" id="edit_website_id">
+                                    <input type="hidden" id="edit_page_url">
+
+                                    <div class="mb-3">
+                                        <label for="edit_title" class="form-label fw-semibold">Page Title</label>
+                                        <input type="text" class="form-control form-control-lg" id="edit_title" name="title">
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <label for="edit_description" class="form-label fw-semibold">Meta Description</label>
+                                        <textarea class="form-control" id="edit_description" name="description" rows="3"></textarea>
+                                        <div class="form-text">This is usually handled by your SEO plugin (e.g., Yoast).</div>
+                                    </div>
+
+                                    <hr class="my-4">
+
+                                    <div id="headers-content-area">
+                                        {# Content fields will be dynamically added here by JavaScript #}
+                                        <p class="text-muted text-center">Fetched content elements will appear here.</p>
+                                    </div>
+
+                                    <hr class="my-4">
+
+                                    <div class="text-end">
+                                        <button type="submit" class="btn btn-success w-sm" id="save-button">
+                                             <span id="save-text">Save Changes</span>
+                                             <span id="save-spinner" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                        </button>
+                                        <button type="button" class="btn btn-secondary w-sm ms-2" id="cancel-button">Cancel</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div></div></div> </div> </div> {% endblock %}
+
+{% block extra_js %}
+<script>
+    const fetchBtn = document.getElementById('fetch-button');
+    const fetchText = document.getElementById('fetch-text');
+    const loadingSpinner = document.getElementById('loading-spinner');
+    const editorArea = document.getElementById('editor-area');
+    const headersContentArea = document.getElementById('headers-content-area');
+    const editForm = document.getElementById('edit-form');
+    const saveBtn = document.getElementById('save-button');
+    const saveText = document.getElementById('save-text');
+    const saveSpinner = document.getElementById('save-spinner');
+    const cancelBtn = document.getElementById('cancel-button');
+    const messageArea = document.getElementById('message-area');
+
+    function displayMessage(message, type = 'info') {
+        // Simple alert, replace with nicer notification if available in Velzon
+        const alertClass = `alert-${type}`;
+        const alertHtml = `
+            <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>`;
+        messageArea.innerHTML = alertHtml;
+    }
+
+    function setLoading(button, textElement, spinnerElement, isLoading) {
+        if (isLoading) {
+            button.disabled = true;
+            textElement.style.display = 'none';
+            spinnerElement.style.display = 'inline-block';
+        } else {
+            button.disabled = false;
+            textElement.style.display = 'inline';
+            spinnerElement.style.display = 'none';
+        }
+    }
+
+    fetchBtn.addEventListener('click', async () => {
+        const websiteId = document.getElementById('website_select').value;
+        const pageUrl = document.getElementById('page_url').value;
+
+        if (!websiteId || !pageUrl) {
+            displayMessage('Please select a website and enter a URL.', 'warning');
+            return;
+        }
+
+        setLoading(fetchBtn, fetchText, loadingSpinner, true);
+        messageArea.innerHTML = ''; // Clear previous messages
+        editorArea.style.display = 'none'; // Hide editor while fetching
+
+        try {
+            const response = await fetch("{{ url_for('apps.fetch_content') }}", { // *** VERIFY ENDPOINT ***
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    // Add CSRF token header if needed
+                },
+                body: JSON.stringify({
+                    website_id: websiteId, // Send website ID
+                    url: pageUrl
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || `HTTP error! status: ${response.status}`);
+            }
+
+            // Populate the form
+            document.getElementById('edit_post_id').value = data.post_id || '';
+            document.getElementById('edit_website_id').value = websiteId;
+            document.getElementById('edit_page_url').value = pageUrl; // Store original URL if needed
+            document.getElementById('edit_title').value = data.title || '';
+            document.getElementById('edit_description').value = data.description || '';
+
+            // Dynamically build header/paragraph fields
+            headersContentArea.innerHTML = ''; // Clear previous fields
+            const headersData = data.headers || {};
+
+            ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p'].forEach(tag => {
+                if (headersData[tag] && headersData[tag].length > 0) {
+                    const sectionTitle = document.createElement('h5');
+                    sectionTitle.className = 'mb-3 mt-4 text-decoration-underline';
+                    sectionTitle.textContent = `${tag.toUpperCase()} Tags`;
+                    headersContentArea.appendChild(sectionTitle);
+
+                    headersData[tag].forEach((text, index) => {
+                        const div = document.createElement('div');
+                        div.className = 'mb-3';
+                        const label = document.createElement('label');
+                        label.htmlFor = `edit_${tag}_${index}`;
+                        label.className = 'form-label tag-label';
+                        label.textContent = `${tag.toUpperCase()} Tag ${index + 1}`;
+                        const textarea = document.createElement('textarea');
+                        textarea.className = 'form-control tag-textarea';
+                        textarea.id = `edit_${tag}_${index}`;
+                        textarea.name = `${tag}_${index}`; // Use name for potential form submission
+                        textarea.value = text; // Use value for textarea
+                        div.appendChild(label);
+                        div.appendChild(textarea);
+                        headersContentArea.appendChild(div);
+                    });
+                }
+            });
+
+            editorArea.style.display = 'block'; // Show editor
+            displayMessage('Content loaded successfully.', 'success');
+
+        } catch (error) {
+            console.error('Error fetching content:', error);
+            displayMessage(`Error fetching content: ${error.message}`, 'danger');
+            editorArea.style.display = 'none';
+        } finally {
+            setLoading(fetchBtn, fetchText, loadingSpinner, false);
+        }
+    });
+
+    editForm.addEventListener('submit', async (event) => {
+        event.preventDefault(); // Prevent default form submission
+
+        const postId = document.getElementById('edit_post_id').value;
+        const websiteId = document.getElementById('edit_website_id').value;
+        const pageUrl = document.getElementById('edit_page_url').value; // Get original URL
+        const title = document.getElementById('edit_title').value;
+        const description = document.getElementById('edit_description').value;
+
+        // Collect edited headers/paragraphs
+        const updatedHeadersData = {};
+        const textareas = headersContentArea.querySelectorAll('textarea');
+        textareas.forEach(ta => {
+            const nameParts = ta.name.split('_'); // e.g., ['h1', '0']
+            const tag = nameParts[0];
+            const index = parseInt(nameParts[1], 10);
+            if (!updatedHeadersData[tag]) {
+                updatedHeadersData[tag] = [];
+            }
+            // Ensure array has enough space (might not be needed if indices are contiguous)
+            while (updatedHeadersData[tag].length <= index) {
+                updatedHeadersData[tag].push(''); // Pad with empty strings if needed
+            }
+            updatedHeadersData[tag][index] = ta.value;
+        });
+
+
+        setLoading(saveBtn, saveText, saveSpinner, true);
+        messageArea.innerHTML = ''; // Clear previous messages
+
+        try {
+            const response = await fetch("{{ url_for('apps.update_content') }}", { // *** VERIFY ENDPOINT ***
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    // Add CSRF token header if needed
+                },
+                body: JSON.stringify({
+                    post_id: postId,
+                    website_id: websiteId,
+                    url: pageUrl, // Send original URL for context if needed by backend re-fetch
+                    title: title,
+                    description: description,
+                    headers: updatedHeadersData
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || `HTTP error! status: ${response.status}`);
+            }
+
+            displayMessage(data.message || 'Content updated successfully!', 'success');
+            // Optionally hide editor or reload content after save
+            // editorArea.style.display = 'none';
+
+        } catch (error) {
+            console.error('Error updating content:', error);
+            displayMessage(`Error updating content: ${error.message}`, 'danger');
+        } finally {
+            setLoading(saveBtn, saveText, saveSpinner, false);
+        }
+    });
+
+    cancelBtn.addEventListener('click', () => {
+        editorArea.style.display = 'none'; // Hide editor on cancel
+        headersContentArea.innerHTML = ''; // Clear dynamic fields
+        editForm.reset(); // Reset form fields
+        messageArea.innerHTML = ''; // Clear messages
+    });
+
+</script>
+{% endblock %}

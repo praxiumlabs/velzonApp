@@ -1,0 +1,96 @@
+{% block sidebar %}
+<div class="app-menu navbar-menu">
+    <div class="navbar-brand-box">
+        <a href="/" class="logo logo-dark">
+            <span class="logo-sm">
+                <img src="{{ url_for('static', filename='images/logo-sm.png') }}" alt="" height="22">
+            </span>
+            <span class="logo-lg">
+                <img src="{{ url_for('static', filename='images/logo-dark.png') }}" alt="" height="17">
+            </span>
+        </a>
+        <a href="/" class="logo logo-light">
+            <span class="logo-sm">
+                <img src="{{ url_for('static', filename='images/logo-sm.png') }}" alt="" height="22">
+            </span>
+            <span class="logo-lg">
+                <img src="{{ url_for('static', filename='images/logo-light.png') }}" alt="" height="17">
+            </span>
+        </a>
+    </div>
+
+    <div id="scrollbar">
+        <div class="container-fluid">
+            <ul class="navbar-nav" id="navbar-nav">
+
+                <li class="menu-title"><span>Menu</span></li>
+
+                <li class="nav-item">
+                    <a href="/" class="nav-link menu-link">
+                        <i class="las la-home"></i> <span>Home</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="/pages/profile" class="nav-link menu-link">
+                        <i class="lar la-user-circle"></i> <span>Profile</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="/manage-websites" class="nav-link menu-link">
+                        <i class="las la-globe"></i> <span>Manage Websites</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link menu-link" href="#apiDashboard" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="apiDashboard">
+                        <i class="las la-tachometer-alt"></i> <span>API Dashboard</span>
+                    </a>
+                    <div class="collapse menu-dropdown" id="apiDashboard">
+                        <ul class="nav nav-sm flex-column ps-3">
+                            <li class="nav-item">
+                                <a href="/api-index" class="nav-link">Index API</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/api-index-settings" class="nav-link">API Index Settings</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/api-index/bulk" class="nav-link">Bulk Index API</a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link menu-link" href="#websiteEditor" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="websiteEditor">
+                        <i class="las la-edit"></i> <span>Website Editor</span>
+                    </a>
+                    <div class="collapse menu-dropdown" id="websiteEditor">
+                        <ul class="nav nav-sm flex-column ps-3">
+                            <li class="nav-item">
+                                <a href="/single-page-editor" class="nav-link">Single Page Editor</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/bulk-page-editor" class="nav-link">Bulk Editor</a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                <li class="nav-item mt-3">
+                    <a href="/account/logout" class="nav-link menu-link text-danger">
+                        <i class="las la-sign-out-alt"></i>
+                        <span>Logout</span>
+                    </a>
+                </li>
+
+            </ul>
+        </div>
+    </div>
+
+    <div class="sidebar-background"></div>
+</div>
+
+<div class="vertical-overlay"></div>
+{% endblock sidebar %}

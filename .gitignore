@@ -1,0 +1,32 @@
+# Environment
+.venv/
+.env
+
+# Instance Folder (contains local SQLite DB, maybe other secrets)
+/instance/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Build artifacts
+/build/
+/dist/
+*.egg-info/
+
+# Uploads (user-generated content - typically not version controlled)
+/uploads/
+
+# Node.js dependencies (Install using npm/yarn)
+velzon/node_modules/
+
+# Log files
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE/Editor folders
+.vscode/
+.idea/

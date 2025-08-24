@@ -1,0 +1,274 @@
+{% extends "partials/base.html" %} {# Adjust path to your base template #}
+
+{% block title %}Bulk Edit Status{% endblock %}
+
+{% block extracss %}
+<style>
+    /* Optional: Style for different statuses */
+    .status-badge {
+        font-size: 0.85em;
+        padding: 0.4em 0.7em;
+        min-width: 75px; /* Ensure badges have some minimum width */
+        display: inline-block;
+        text-align: center;
+    }
+    .status-updating { background-color: #cfe2ff !important; color: #0a58ca !important; border: 1px solid #9ec5fe; }
+    .status-updated { background-color: #d1e7dd !important; color: #146c43 !important; border: 1px solid #a3cfbb; }
+    .status-failed { background-color: #f8d7da !important; color: #a52834 !important; border: 1px solid #f1aeb5; }
+    .status-skipped { background-color: #e2e3e5 !important; color: #41464b !important; border: 1px solid #c6c8ca; }
+    .status-pending { background-color: #fff3cd !important; color: #664d03 !important; border: 1px solid #ffe69c; }
+
+    .details-column {
+        max-width: 300px; /* Limit width of details column */
+        word-wrap: break-word; /* Wrap long error messages */
+        font-size: 0.9em;
+        vertical-align: middle;
+    }
+    .url-column {
+         max-width: 400px;
+         word-break: break-all; /* Break long URLs */
+         vertical-align: middle;
+    }
+     #status-summary {
+        font-weight: bold;
+        margin-bottom: 1rem;
+        padding: 0.75rem;
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 0.25rem;
+    }
+    .status-cell, .timestamp-cell {
+        vertical-align: middle;
+        text-align: center;
+    }
+    .timestamp-cell {
+        font-size: 0.9em;
+        color: #6c757d;
+    }
+    #loading-indicator {
+        font-size: 0.9em;
+        color: #6c757d;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="page-content">
+        <div class="container-fluid">
+
+            <div class="row">
+                <div class="col-12">
+                    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                        <h4 class="mb-sm-0">Bulk Edit Status</h4>
+                         <div class="page-title-right">
+                            <ol class="breadcrumb m-0">
+                                {# *** VERIFY THIS ENDPOINT NAME ('dashboards.index') *** #}
+                                <li class="breadcrumb-item"><a href="{{ url_for('dashboards.index') }}">Dashboards</a></li>
+                                {# *** VERIFY THIS ENDPOINT NAME ('apps.bulk_page_editor') *** #}
+                                <li class="breadcrumb-item"><a href="{{ url_for('apps.bulk_page_editor') }}">Bulk Page Editor</a></li>
+                                <li class="breadcrumb-item active">Status</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show mb-4" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="card">
+                        <div class="card-header align-items-center d-flex">
+                            <h4 class="card-title mb-0 flex-grow-1">Bulk Edit Status for {{ session_data.website_name }}</h4>
+                            <div class="flex-shrink-0">
+                                <span id="loading-indicator" style="display: none;">
+                                    <span class="spinner-border spinner-border-sm text-primary me-1" role="status" aria-hidden="true"></span> Checking Status...
+                                </span>
+                            </div>
+                        </div><div class="card-body">
+                            <p class="text-muted">View the real-time status of your bulk edit process. The table will update automatically.</p>
+                            <div id="status-summary" class="mb-3">
+                                Loading summary...
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-striped table-hover caption-top align-middle">
+                                     <caption id="table-caption">Status Details:</caption>
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th scope="col" style="width: 40%;">URL</th>
+                                            <th scope="col" style="width: 15%;" class="text-center">Status</th>
+                                            <th scope="col" style="width: 15%;" class="text-center">Timestamp</th>
+                                            <th scope="col" style="width: 30%;">Details</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="bulk-edit-status-table">
+                                        {# Initial rendering (optional, JS will populate) #}
+                                        {% if session_data and session_data.status %}
+                                            {% for url, status_info in session_data.status.items() %}
+                                                <tr id="row-{{ loop.index0 }}"> {# Add unique ID for easier JS update #}
+                                                    <td class="url-column">{{ url }}</td>
+                                                    <td class="status-cell">
+                                                        <span class="badge rounded-pill status-badge status-{{ status_info.status or 'pending' }}">{{ (status_info.status or 'pending') | capitalize }}</span>
+                                                    </td>
+                                                    <td class="timestamp-cell">
+                                                        {% if status_info.timestamp %}
+                                                            {{ status_info.timestamp.split('.')[0].replace('T', ' ') }} {# Basic timestamp formatting #}
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="details-column details-cell">
+                                                        {% if status_info.error %}
+                                                            <span class="text-danger">{{ status_info.error }}</span>
+                                                        {% elif status_info.info %}
+                                                            <span class="text-muted">{{ status_info.info }}</span>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        {% else %}
+                                            <tr><td colspan="4" class="text-center p-4">No status information available yet. Upload a CSV to begin.</td></tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="mt-3">
+                                {# *** VERIFY THIS ENDPOINT NAME ('apps.bulk_page_editor') *** #}
+                                <a href="{{ url_for('apps.bulk_page_editor') }}" class="btn btn-secondary"> <i class="ri-arrow-left-line align-bottom me-1"></i> Back to Bulk Editor</a>
+                            </div>
+                        </div></div></div></div></div> </div> </div> {% endblock %}
+
+{% block extra_js %}
+<script>
+    // Store the session ID from Jinja
+    const SESSION_ID = "{{ session_id | safe }}";
+    // Flag to stop polling when all tasks are done
+    let pollingActive = true;
+    // Timeout variable
+    let pollTimeout;
+
+    function formatTimestamp(isoTimestamp) {
+        if (!isoTimestamp) return '';
+        try {
+            // Basic formatting: YYYY-MM-DD HH:MM:SS
+            return isoTimestamp.split('.')[0].replace('T', ' ');
+        } catch (e) {
+            console.warn("Could not format timestamp:", isoTimestamp, e);
+            return isoTimestamp; // Return original if formatting fails
+        }
+    }
+
+    function updateBulkEditStatus() {
+        if (!pollingActive) return; // Stop if flag is false
+
+        // *** Ensure this generates the correct URL for your setup ***
+        const statusUrl = `{{ url_for('apps.bulk_edit_status_data', session_id='SESSION_ID_PLACEHOLDER') }}`.replace('SESSION_ID_PLACEHOLDER', SESSION_ID);
+        const loadingIndicator = document.getElementById('loading-indicator');
+        loadingIndicator.style.display = 'inline-block'; // Show loading indicator
+
+        fetch(statusUrl)
+            .then(response => {
+                if (!response.ok) {
+                    if (response.status === 404) { throw new Error(`Session not found (${response.status})`); }
+                    if (response.status === 403) { throw new Error(`Access denied (${response.status})`); }
+                    throw new Error(`Network response was not ok (${response.status})`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                loadingIndicator.style.display = 'none'; // Hide loading indicator
+
+                if (data.error) {
+                    console.error('Error fetching status data:', data.error);
+                    document.getElementById('status-summary').textContent = `Error fetching status: ${data.error}. Polling stopped.`;
+                    pollingActive = false; // Stop polling on server error response
+                    return;
+                }
+
+                const tableBody = document.getElementById('bulk-edit-status-table');
+                tableBody.innerHTML = ''; // Clear existing rows for full refresh
+
+                let allDone = true;
+                let counts = { pending: 0, updating: 0, updated: 0, failed: 0, skipped: 0, total: 0 };
+                const urls = Object.keys(data);
+
+                if (urls.length === 0) {
+                     tableBody.innerHTML = '<tr><td colspan="4" class="text-center p-4">No status information available for this session.</td></tr>';
+                     document.getElementById('status-summary').textContent = "No URLs found in this session.";
+                     pollingActive = false; // Stop if no data
+                     return;
+                }
+
+                Object.entries(data).forEach(([url, statusInfo], index) => {
+                    counts.total++;
+                    const status = statusInfo.status || 'pending';
+                    const validStatuses = ['pending', 'updating', 'updated', 'failed', 'skipped'];
+                    const currentStatus = validStatuses.includes(status) ? status : 'failed';
+                    counts[currentStatus]++;
+
+                    if (currentStatus === 'pending' || currentStatus === 'updating') {
+                        allDone = false;
+                    }
+
+                    const row = tableBody.insertRow(); row.id = `row-${index}`;
+                    const urlCell = row.insertCell(); urlCell.className = 'url-column'; urlCell.textContent = url;
+                    const statusCell = row.insertCell(); statusCell.className = 'status-cell';
+                    const displayStatus = currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1);
+                    statusCell.innerHTML = `<span class="badge rounded-pill status-badge status-${currentStatus}">${displayStatus}</span>`;
+                    const timestampCell = row.insertCell(); timestampCell.className = 'timestamp-cell';
+                    timestampCell.textContent = formatTimestamp(statusInfo.timestamp);
+                    const detailsCell = row.insertCell(); detailsCell.className = 'details-column details-cell';
+                    if (statusInfo.error) { detailsCell.innerHTML = `<span class="text-danger">${statusInfo.error}</span>`; }
+                    else if (statusInfo.info) { detailsCell.innerHTML = `<span class="text-muted">${statusInfo.info}</span>`; }
+                    else { detailsCell.textContent = ''; }
+                });
+
+                 // Update Summary
+                document.getElementById('status-summary').innerHTML = `
+                    Total: ${counts.total} |
+                    <span class="text-success">Updated: ${counts.updated}</span> |
+                    <span class="text-danger">Failed: ${counts.failed}</span> |
+                    <span class="text-secondary">Skipped: ${counts.skipped}</span> |
+                    <span class="text-info">Updating: ${counts.updating}</span> |
+                    <span class="text-warning">Pending: ${counts.pending}</span>
+                `;
+                 document.getElementById('table-caption').textContent = `Status Details (${counts.total} URLs):`;
+
+                if (allDone) {
+                    console.log("All tasks completed. Stopping polling.");
+                    pollingActive = false;
+                     document.getElementById('status-summary').innerHTML += ` <strong class="text-success ms-2"> --- Processing Complete --- </strong>`;
+                } else {
+                    clearTimeout(pollTimeout);
+                    pollTimeout = setTimeout(updateBulkEditStatus, 5000); // Refresh every 5 seconds
+                }
+            })
+            .catch(error => {
+                loadingIndicator.style.display = 'none';
+                console.error('Error fetching or processing bulk edit status:', error);
+                 document.getElementById('status-summary').textContent = `Error updating status: ${error.message}. Polling stopped.`;
+                 pollingActive = false;
+                 clearTimeout(pollTimeout);
+            });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log("Starting bulk edit status polling for session:", SESSION_ID);
+        updateBulkEditStatus();
+    });
+
+     window.addEventListener('beforeunload', function() {
+        clearTimeout(pollTimeout);
+        pollingActive = false;
+     });
+
+</script>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "partials/base.html" %} {# Adjust path to your base template #}
+
+{% block title %}Download & Upload Bulk Edit CSV{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="page-content">
+        <div class="container-fluid">
+
+            <div class="row">
+                <div class="col-12">
+                    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                        <h4 class="mb-sm-0">Bulk Edit: Download & Upload</h4>
+                         <div class="page-title-right">
+                            <ol class="breadcrumb m-0">
+                                {# *** VERIFY THIS ENDPOINT NAME ('dashboards.index') *** #}
+                                <li class="breadcrumb-item"><a href="{{ url_for('dashboards.index') }}">Dashboards</a></li>
+                                {# *** VERIFY THIS ENDPOINT NAME ('apps.bulk_page_editor') *** #}
+                                <li class="breadcrumb-item"><a href="{{ url_for('apps.bulk_page_editor') }}">Bulk Page Editor</a></li>
+                                <li class="breadcrumb-item active">Download/Upload</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show mb-4" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="card">
+                        <div class="card-header align-items-center d-flex">
+                             <h4 class="card-title mb-0 flex-grow-1">Step 1: Download Your Bulk Edit CSV</h4>
+                        </div><div class="card-body">
+                            <p class="text-muted">
+                                Your CSV file for <strong>{{ website_name }}</strong> ({{ num_urls }} URLs included{% if num_skipped > 0 %}, {{ num_skipped }} URLs skipped{% endif %}) has been generated.
+                                Please download it, make your edits to the Title, Meta Description, H1, H2, P tag columns (and optionally Slug), save the file, and then upload it below.
+                            </p>
+                             <div class="alert alert-success" role="alert">
+                                <i class="ri-download-2-line me-2 align-middle fs-16"></i>
+                                {# *** VERIFY THIS ENDPOINT NAME ('apps.download_bulk_edit_csv') *** #}
+                                <a href="{{ url_for('apps.download_bulk_edit_csv', session_id=session_id, filename=csv_filename) }}" class="alert-link fw-semibold">
+                                    Download CSV File: {{ csv_filename }}
+                                </a>
+                            </div>
+                            <div class="alert alert-warning mt-3" role="alert">
+                                <i class="ri-alert-line me-2 align-middle fs-16"></i>
+                                <strong>Important:</strong> Do not change the 'URL' or 'ID' columns. Editing text in H1/H2/P columns may remove internal formatting (like links) within those tags.
+                            </div>
+                        </div></div><div class="card">
+                        <div class="card-header align-items-center d-flex">
+                            <h4 class="card-title mb-0 flex-grow-1">Step 2: Upload Edited CSV</h4>
+                        </div><div class="card-body">
+                            <p class="text-muted">Once you have finished editing and saved the CSV file, upload it here to apply the changes to your WordPress website.</p>
+                            {# *** VERIFY THIS ENDPOINT NAME ('apps.upload_edited_bulk_csv') *** #}
+                            <form method="POST" action="{{ url_for('apps.upload_edited_bulk_csv', session_id=session_id) }}" enctype="multipart/form-data">
+                                <div class="mb-3">
+                                    <label for="edited_csv_file" class="form-label">Upload Edited CSV File <span class="text-danger">*</span></label>
+                                    <input class="form-control" type="file" id="edited_csv_file" name="edited_csv_file" accept=".csv" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary">
+                                     <i class="ri-upload-cloud-2-line align-bottom me-1"></i> Upload and Start Bulk Edit Process
+                                </button>
+                                {# *** VERIFY THIS ENDPOINT NAME ('apps.bulk_page_editor') *** #}
+                                <a href="{{ url_for('apps.bulk_page_editor') }}" class="btn btn-secondary ms-2">Cancel</a>
+                            </form>
+                        </div></div></div></div></div> </div> </div> {% endblock %}

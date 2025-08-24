@@ -1,0 +1,167 @@
+{% extends "partials/base.html" %}
+
+{% block title %}
+Homepage
+{% endblock title %}
+
+{% block extra_css %}
+<!-- Add any additional CSS here -->
+<link href="{{ url_for('static', filename='libs/swiper/swiper-bundle.min.css') }}" rel="stylesheet" type="text/css" />
+<style>
+    .feature-card {
+        background-color: #fff;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0px 8px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .feature-icon {
+        font-size: 3rem;
+        color: #007bff;
+    }
+
+    .past-work-table th {
+        background-color: #007bff;
+        color: white;
+    }
+
+    .past-work-table tbody tr:hover {
+        background-color: #f1f1f1;
+    }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="main-content">
+    <div class="page-content">
+        <div class="container-fluid">
+            <!-- Header Section -->
+            <div class="row mt-4">
+                <div class="col text-center">
+                    <h1>Welcome to WordPress API Manager</h1>
+                    <p>Effortlessly manage your WordPress website with powerful REST API tools.</p>
+                </div>
+            </div>
+
+            <!-- Features Section -->
+            <div class="row mt-5">
+                <!-- API Dashboard -->
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="feature-card shadow-sm">
+                        <i class="las la-tachometer-alt feature-icon"></i>
+                        <h5>API Dashboard</h5>
+                        <p>Create Google codes for URL indexing and monitor indexing status.</p>
+                        <span class="badge bg-success">Indexing Active</span>
+                    </div>
+                </div>
+                <!-- API Content Creator -->
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="feature-card shadow-sm">
+                        <i class="las la-tachometer-alt feature-icon"></i>
+                        <h5>Content Creator Dashboard</h5>
+                        <p>Automate Posts for your WordPress Website.</p>
+                        <a href="" disabled="disabled" class="btn btn-secondary">Automate Posts</a>
+                    </div>
+                </div>
+
+                <!-- Index API -->
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="feature-card shadow-sm">
+                        <i class="las la-database feature-icon"></i>
+                        <h5>Index API</h5>
+                        <p>Select websites and request/remove indexing directly from Google.</p>
+                        <a href="/api-index" class="btn btn-secondary">Go to Index API</a>
+                    </div>
+                </div>
+
+                <!-- API Index Settings -->
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="feature-card shadow-sm">
+                        <i class="las la-cogs feature-icon"></i>
+                        <h5>API Index Settings</h5>
+                        <p>Configure API keys and manage other settings seamlessly.</p>
+                        <a href="/api-index-settings" class="btn btn-secondary">Configure</a>
+                    </div>
+                </div>
+
+                <!-- Single Page Editor -->
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="feature-card shadow-sm">
+                        <i class="las la-file-alt feature-icon"></i>
+                        <h5>Single Page Editor</h5>
+                        <p>Edit individual CMS pages using REST API keys.</p>
+                        <a href="/single-page-editor" class="btn btn-info">Edit Single Page</a>
+                    </div>
+                </div>
+
+                <!-- Bulk Editor -->
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="feature-card shadow-sm">
+                        <i class="las la-copy feature-icon"></i>
+                        <h5>Bulk Editor</h5>
+                        <p>Edit multiple CMS pages simultaneously with ease.</p>
+                        <a href="/bulk-page-editor" class="btn btn-info">Edit Bulk Pages</a>
+                    </div>
+                </div>
+
+                <!-- Manage Websites -->
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="feature-card shadow-sm">
+                        <i class="las la-globe feature-icon"></i> <!-- Icon for Manage Websites -->
+                        <h5>Manage Websites</h5>
+                        <p>Add, edit, or remove websites connected to your account.</p>
+                        <a href="/manage-websites" class="btn btn-primary">Manage Now</a>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Past Work Section -->
+            <div class="row mt-5">
+                <div class="col">
+                    <h3>Past Work</h3>
+                    <table class="table table-striped past-work-table mt-3">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Action</th>
+                                <th>URL/Page</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="past-work-data">
+                            <!-- Dynamic Data Example -->
+                            {% for work in past_works %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ work.action }}</td>
+                                <td>{{ work.url }}</td>
+                                <td><span
+                                        class='badge {{ 'bg-success' if work.status == "Success" else 'bg-danger' }}'>{{ work.status }}</span></td>
+                                <td>{{ work.date }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Call-to-Actions Section -->
+            <div class="row mt-5 text-center">
+                <div class="col">
+                    <a href="/apps/dashboard" class="btn btn-primary btn-lg">Start Indexing Now</a>
+                    <a href="/apps/single-page-editor" class="btn btn-secondary btn-lg">Edit Pages</a>
+                </div>
+            </div>
+
+        </div> <!-- container-fluid -->
+    </div> <!-- page-content -->
+</div> <!-- main-content -->
+{% endblock content %}

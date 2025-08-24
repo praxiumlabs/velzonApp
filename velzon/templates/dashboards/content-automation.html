@@ -1,0 +1,193 @@
+{% extends "partials/base.html" %}
+
+{% block title %}Content Automation{% endblock title %}
+
+{% block extra_css %}
+<!-- Add any additional CSS files needed specifically for this page -->
+<link href="{{ url_for('static', filename='libs/jsvectormap/dist/css/jsvectormap.min.css') }}" rel="stylesheet" type="text/css" />
+<style>
+    .file-input {
+        cursor: pointer;
+        display: block;
+        margin: 20px auto;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        width: calc(100% - 24px);
+        font-size: 16px;
+    }
+    .upload-button {
+        background-color: #5ea3cb;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        cursor: pointer;
+        border-radius: 5px;
+        transition: background-color 0.3s;
+        font-size: 16px;
+        margin-top: 10px;
+    }
+    .upload-button:hover {
+        background-color: #4a8abf;
+    }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="main-content">
+    <div class="page-content">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="card">
+                        <div class="card-header align-items-center d-flex">
+                            <h4 class="card-title mb-0 flex-grow-1">Content Automation</h4>
+                        </div><!-- end card header -->
+
+                        <div class="card-body">
+                            <div class="live-preview">
+                                <!-- Input for generating ideas -->
+                                <div>
+                                    <label for="topic" class="form-label">Enter Topic or Keywords</label>
+                                    <input type="text" id="topic" placeholder="Enter topic or keywords to generate ideas" class="form-control">
+                                    <button class="btn btn-outline-success mt-2" onclick="generateIdeas()">Generate Ideas</button>
+                                </div>
+                                <br>
+
+                                <!-- Display generated ideas -->
+                                <div id="ideas-container" style="display:none;">
+                                    <h5>Generated Ideas:</h5>
+                                    <ul id="ideas-list"></ul>
+                                    <button class="btn btn-success mt-2" onclick="selectIdea()">Select Idea</button>
+                                </div>
+
+                                <!-- Content editor -->
+                                <div id="content-editor" style="display:none;">
+                                    <h5>Edit Content:</h5>
+                                    <div>
+                                        <label for="title" class="form-label">Title</label>
+                                        <input type="text" id="title" class="form-control">
+                                    </div>
+                                    <br>
+                                    <div>
+                                        <label for="content" class="form-label">Content</label>
+                                        <textarea id="content" rows="10" class="form-control"></textarea>
+                                    </div>
+                                    <br>
+                                    <button onclick="publishContent()" type="button" class="btn btn-success">Publish Content</button>
+                                </div>
+
+                                <!-- Preloader -->
+                                <div id="preloader" style="display:none;">Loading...</div>
+                            </div>
+                        </div>     
+                    </div>
+                </div><!-- end col -->
+            </div><!-- end row -->
+        </div><!-- container-fluid -->
+    </div><!-- End Page-content -->
+</div><!-- end main content-->
+{% endblock content %}
+
+{% block footer %}
+{% include "partials/footer.html" %}
+{% endblock footer %}
+
+{% block extra_js %}
+<script>
+// Function to generate blog post ideas using OpenAI
+function generateIdeas() {
+    const topic = document.getElementById('topic').value;
+
+    if (!topic) {
+        alert('Please enter a topic or keywords.');
+        return;
+    }
+
+    document.getElementById('preloader').style.display = 'block';
+
+    fetch('/generate-ideas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic })
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('preloader').style.display = 'none';
+        
+        if (data.success) {
+            const ideasList = document.getElementById('ideas-list');
+            ideasList.innerHTML = '';
+            data.ideas.forEach((idea, index) => {
+                const li = document.createElement('li');
+                li.innerHTML = `<input type='radio' name='idea' value='${idea}' id='idea-${index}'>
+                                <label for='idea-${index}'>${idea}</label>`;
+                ideasList.appendChild(li);
+            });
+
+            document.getElementById('ideas-container').style.display = 'block';
+        } else {
+            alert(data.error || 'Failed to generate ideas.');
+        }
+    });
+}
+
+// Function to select an idea and load it into the content editor
+function selectIdea() {
+    const selectedIdea = document.querySelector('input[name="idea"]:checked');
+
+    if (!selectedIdea) {
+        alert('Please select an idea.');
+        return;
+    }
+
+    document.getElementById('preloader').style.display = 'block';
+
+    fetch('/generate-content', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idea: selectedIdea.value })
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('preloader').style.display = 'none';
+
+        if (data.success) {
+            document.getElementById('title').value = data.title;
+            document.getElementById('content').value = data.content;
+
+            document.getElementById('content-editor').style.display = 'block';
+            document.getElementById('ideas-container').style.display = 'none';
+        } else {
+            alert(data.error || 'Failed to generate content.');
+        }
+    });
+}
+
+// Function to publish the content to WordPress
+function publishContent() {
+    const title = document.getElementById('title').value;
+    const content = document.getElementById('content').value;
+
+    if (!title || !content) {
+        alert('Please fill in both the title and content.');
+        return;
+    }
+
+    fetch('/publish-content', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content })
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert(data.message || data.error);
+        
+        if (data.success) {
+            // Optionally reset the form or redirect
+            location.reload();
+        }
+    });
+}
+</script>
+{% endblock extra_js %}

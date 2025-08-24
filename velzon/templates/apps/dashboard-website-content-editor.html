@@ -1,0 +1,89 @@
+<!-- templates/apps/dashboard-website-content-editor.html -->
+{% extends "partials/base.html" %} 
+{% block title %}Website Content Editor{% endblock title %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1>Website Content Editor</h1>
+
+    <div class="mb-3">
+        <label for="website-select" class="form-label">Select Website:</label>
+        <select class="form-select" id="website-select" name="selectedWebsite">
+            {% for name, data in dashboard_items %}
+                <option value="{{ name }}">{{ name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label for="action-select" class="form-label">Select Action:</label>
+        <select class="form-select" id="action-select" name="selectedAction">
+            <option value="requestIndexing">Request Indexing</option>
+            <option value="removeIndexing">Remove Indexing</option>
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label for="urls-input" class="form-label">Enter URLs (one per line):</label>
+        <textarea class="form-control" id="urls-input" name="urlsInput" rows="5"></textarea>
+    </div>
+
+    <button type="button" class="btn btn-primary" id="submit-button">Submit</button>
+
+    <div id="results" class="mt-4">
+        <!-- Results will be displayed here -->
+    </div>
+</div>
+
+<script>
+    const submitButton = document.getElementById('submit-button');
+    const resultsDiv = document.getElementById('results');
+
+    submitButton.addEventListener('click', () => {
+        const selectedWebsite = document.getElementById('website-select').value;
+        const selectedAction = document.getElementById('action-select').value;
+        const urlsInput = document.getElementById('urls-input').value;
+
+        // Basic validation
+        if (!urlsInput.trim()) {
+            alert("Please enter at least one URL.");
+            return;
+        }
+
+        // Prepare data to send to the Flask route
+        const formData = new FormData();
+        formData.append('selectedWebsite', selectedWebsite);
+        formData.append('selectedAction', selectedAction);
+        formData.append('urlsInput', urlsInput);
+
+        // Make an AJAX request to your Flask route
+        fetch('/apps/simulate_indexing', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            // Handle the response from the server (e.g., display results)
+            if (data.success) {
+                // Process indexing_results and seo_results to display
+                displayResults(data.indexing_results, data.seo_results);
+            } else {
+                alert("An error occurred: " + data.message);
+            }
+        })
+        .catch(error => {
+            console.error("Error:", error);
+            alert("An error occurred while processing your request.");
+        });
+    });
+
+    function displayResults(indexingResults, seoResults) {
+        // Implement your logic to display the results in the resultsDiv
+        // You can use indexingResults and seoResults arrays to populate a table or list
+        // Example:
+        let resultsHTML = '<h2>Results:</h2>';
+        // ... (Your logic to format the results)
+        resultsDiv.innerHTML = resultsHTML;
+    }
+</script>
+{% endblock content %}

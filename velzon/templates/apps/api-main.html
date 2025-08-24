@@ -1,0 +1,385 @@
+{% extends "partials/base.html" %}
+{% block title %}To Do list{% endblock title %}
+{% block extra_css %}
+    <!-- Sweelalert css -->
+    <link href="{{ url_for('static' ,filename='libs/sweetalert2/dist/sweetalert2.min.css')}}" rel="stylesheet" type="text/css" />
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- Bootstrap JS (if not included already) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+{% endblock extra_css %}
+{% block content %}
+<style>
+    .jsonKey{
+        max-width: 100px; 
+        white-space: nowrap; 
+        overflow: hidden; 
+        text-overflow: ellipsis;
+    }
+    
+</style>
+    <!-- ============================================================== -->
+        <!-- Start right Content here -->
+        <!-- ============================================================== -->
+        <div class="main-content">
+
+            <div class="page-content">
+                <div class="container-fluid">
+                    <!-- start page title -->
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                                <h4 class="mb-sm-0">Manage API</h4>
+
+                                <div class="page-title-right">
+                                    <ol class="breadcrumb">
+                                        <li class="breadcrumb-item"><a href="javascript: void(0);">Apps</a></li>
+                                        <li class="breadcrumb-item active">Manage API</li>
+                                    </ol>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                    <!-- end page title -->
+
+                    <div class="row">
+                        <div class="col-lg-4">
+                            <div class="card card-height-100">
+                                <div class="card-body">
+                                    <h5 class="card-title mb-3">Quota Available</h5>
+                                    <div class="progress animated-progress custom-progress mb-1">
+                                        <div class="progress-bar bg-info" role="progressbar" style="width: 38%" aria-valuenow="38" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                    <p class="text-muted mb-2">You used 75 of 200 of your API</p>
+                                    <div class="text-end">
+                                        <button type="button" class="btn btn-primary btn-sm create-btn" data-bs-toggle="modal" data-bs-target="">Add Quota</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div><!--end col-->
+                        <div class="col-lg-4">
+                            <div class="card card-animate card-height-100">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between">
+                                        <div>
+                                            <p class="fw-medium text-muted mb-0">Successful indexing</p>
+                                            <h2 class="mt-4 ff-secondary fw-semibold"><span class="counter-value" data-target="50"></span></h2>
+                                            <p class="mb-0 text-muted"><span class="badge bg-light text-success mb-0"><i class="ri-arrow-up-line align-middle"></i> 8.24 % </span> 7 last week</p>
+                                        </div>
+                                        <div>
+                                            <div class="avatar-sm flex-shrink-0">
+                                                <span class="avatar-title bg-success-subtle rounded-circle fs-2">
+                                                    <i data-feather="check-circle" class="text-success"></i>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div> 
+                        <div class="col-lg-4">
+                            <div class="card card-animate card-height-100">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between">
+                                        <div>
+                                            <p class="fw-medium text-muted mb-0">Failed indexing</p>
+                                            <h2 class="mt-4 ff-secondary fw-semibold"><span class="counter-value" data-target="8"></span></h2>
+                                            <p class="mb-0 text-muted"><span class="badge bg-light text-danger mb-0"><i class="ri-arrow-down-line align-middle"></i> 25.87 % </span> 7 last week</p>
+                                        </div>
+                                        <div>
+                                            <div class="avatar-sm flex-shrink-0">
+                                                <span class="avatar-title bg-danger-subtle rounded-circle fs-2">
+                                                    <i data-feather="alert-octagon" class="text-danger"></i>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div> 
+                            </div>
+                        </div>
+
+
+                    </div>
+                    <!-- end row -->
+
+                    <div class="row">
+                        <div class="col-lg-12">
+                            <div class="card" id="apiKeyList">
+                                <div class="card-header d-flex align-items-center">
+                                    <h5 class="card-title flex-grow-1 mb-0">API Keys</h5>
+                                    <div class="d-flex gap-1 flex-wrap">
+                                        <button type="button" class="btn btn-secondary create-btn" data-bs-toggle="modal" data-bs-target="#add-dashboard-modal" data-action="add"><i class="ri-add-line align-bottom me-1"></i> Add</button>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <div>
+                                        <div class="table-responsive table-card mb-3">
+                                            <table class="table align-middle table-nowrap mb-0">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th class="sort" data-sort="id" scope="col">ID</th>
+                                                        <th class="sort" data-sort="name" scope="col">Website Name</th>
+                                                        <th class="sort" data-sort="serviceId" scope="col">Service ID</th>
+                                                        <th class="sort" data-sort="quota" scope="col">Quota</th>
+                                                        <th class="sort" data-sort="jsonKey" scope="col">JSON Key</th>
+                                                        <th scope="col">Action</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="list form-check-all">
+                                                    {% for dashboardItem in dashboard_items %}
+                                                        <tr id="dashboard-row-{{ dashboardItem.id }}" class="id">
+                                                            <td class="id">{{ dashboardItem.id }}</td>
+                                                            <td class="name">{{ dashboardItem.name }}</td>
+                                                            <td class="serviceId">{{ dashboardItem.service_id }}</td>
+                                                            <td class="quota">{{ dashboardItem.quota }}</td>
+                                                            <td class="jsonKey">{{ dashboardItem.json_key }}</td>
+                                                            <td>    <button class="btn btn-soft-secondary btn-sm dropdown delete-item-btn" type="button" data-dashboard-id="{{ dashboardItem.id }}">Delete</button>
+                                                            </td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="d-flex justify-content-end mt-3">
+                                            <div class="pagination-wrap hstack gap-2">
+                                                <a class="page-item pagination-prev disabled" href="#">
+                                                    Previous
+                                                </a>
+                                                <ul class="pagination listjs-pagination mb-0"></ul>
+                                                <a class="page-item pagination-next" href="#">
+                                                    Next
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- end card body -->
+                            </div>
+                            <!-- end card -->
+                        </div>
+                        <!-- end col -->
+                    </div>
+                    <!-- end row -->
+                </div>
+                <!-- container-fluid -->
+            </div>
+            <!-- End Page-content -->
+
+            {% block footer %}
+            {% include "partials/footer.html" %}
+            {% endblock footer %}
+        </div>
+        <!-- end main content-->
+{% endblock content %}
+
+{% block extra_content %}
+<!-- Update this section based on your new Dashboard model -->
+<!-- Modal -->
+<div class="modal fade" id="add-dashboard-modal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="exampleModalLabel">Add Dashboard Item</h5>
+                <button type="button" class="btn-close" id="close-modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form autocomplete="off" id="dashboard-form">
+                    <div id="dashboard-error-msg" class="alert alert-danger py-2 d-none"></div>
+                    <input type="hidden" id="dashboardId">
+
+
+                    <div class="mb-3">
+                        <label for="dashboardId" class="form-label">ID <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="dashboardId" name="dashboardId" placeholder="Enter Unique ID" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="service-id" class="form-label">Website Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" name="name" placeholder="Enter website name" required>
+                        <div class="invalid-feedback">Please enter the Website Name.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="service-id" class="form-label">Service ID <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="service-id" name="service-id" placeholder="Enter service ID" required>
+                        <div class="invalid-feedback">Please enter the Service ID.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="quota" class="form-label">Quota <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="quota" name="quota" placeholder="Enter quota" required>
+                        <div class="invalid-feedback">Please enter a valid Quota.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="json-key" class="form-label">JSON Key <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="json-key" name="json-key" placeholder="Enter JSON key" required>
+                        <div class="invalid-feedback">Please enter the JSON Key.</div>
+                    </div>
+
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" data-action="add" onclick="saveDashboardItem()">Save Changes</button>
+                </form>
+            </div>
+        </div>
+        <!-- modal content -->
+    </div>
+</div>
+<!-- end modal -->
+
+<!-- Modal -->
+<div class="modal fade zoomIn" id="deleteDashboardItemModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" id="deleteRecord-close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mt-2 text-center">
+                    <lord-icon src="https://cdn.lordicon.com/gsqxdxog.json" trigger="loop" colors="primary:#f7b84b,secondary:#f06548" style="width:100px;height:100px"></lord-icon>
+                    <div class="mt-4 pt-2 fs-15 mx-4 mx-sm-5">
+                        <h4>Are you Sure ?</h4>
+                        <p class="text-muted mx-4 mb-0 ">Are you Sure You want to Remove this Dashboard Item?</p>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 justify-content-center mt-4 mb-2">
+                    <button type="button" class="btn w-sm btn-light" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn w-sm btn-danger remove-data-btn" id="delete-record">Yes, Delete It!</button>
+                </div>
+            </div>
+        </div><!-- /.modal-content -->
+    </div>
+</div>
+<!--end modal -->
+
+{% endblock extra_content %}
+{% block extra_js %}
+<!-- Your existing JavaScript code here -->
+
+
+<script>
+// Function to handle adding/editing Dashboard Item
+function saveDashboardItem() {
+    var action = $('#dashboard-modal').data('action');
+    var dashboardId = $('#dashboardId').val();
+    var name = $('#name').val();
+    var serviceId = $('#service-id').val();
+    var quota = $('#quota').val();
+    var jsonKey = $('#json-key').val();
+
+    // Use different URLs for adding and editing based on the action
+    var url = action === 'add' ? '/add_dashboard_item' : '/edit_dashboard_item';
+
+    // AJAX request to add/edit Dashboard Item
+    $.ajax({
+        url: url,
+        type: 'POST',
+        data: {
+            'dashboardId': dashboardId,
+            'name':name,
+            'serviceId': serviceId,
+            'quota': quota,
+            'jsonKey': jsonKey
+            // Add more attributes based on your Dashboard model
+        },
+        success: function(response) {
+        if (response.success) {
+            // Update the UI with the added/edited row data
+            updateDashboardTable(response.data);
+
+            // If it's a delete action, remove the row from the table
+            if (action === 'delete') {
+                removeDashboardTableRow(response.data.id);
+            }
+
+            // Close the modal
+            $('#add-dashboard-modal').modal('hide');
+            $('#dashboard-form')[0].reset();
+            // Remove the backdrop manually
+             $('.modal-backdrop').remove();
+
+        } else {
+            // Handle errors, show error message, etc.
+            $('#dashboard-error-msg').text(response.message).removeClass('d-none');
+        }
+    },
+
+        error: function(xhr, status, error) {
+            // Handle AJAX errors
+            console.error(xhr.responseText);
+        }
+    });
+}
+
+// Function to update the Dashboard table with edited data
+function updateDashboardTable(data) {
+    // For now, you can log a message to the console
+    console.log('Dashboard table updated:', data);
+}
+
+// Function to add a new row to the Dashboard table
+function addRowToDashboardTable(data) {
+    // Create a new row and append it to the table
+    var newRow = $('<tr id="dashboard-row-' + data.id + '">');
+    newRow.append('<td class="id">' + data.id + '</td>');
+    newRow.append('<td class="name">' + data.name + '</td>');
+    newRow.append('<td class="serviceId">' + data.service_id + '</td>');
+    newRow.append('<td class="quota">' + data.quota + '</td>');
+    newRow.append('<td class="jsonKey">' + data.json_key + '</td>');
+    newRow.append('<td>' +
+        '<div class="dropdown">' +
+        '<button class="btn btn-soft-secondary btn-sm dropdown" type="button" data-bs-toggle="dropdown" aria-expanded="false">' +
+        '<i class="ri-more-fill align-middle"></i>' +
+        '</button>' +
+        '<ul class="dropdown-menu dropdown-menu-end">' +
+        '<li><a class="dropdown-item edit-item-btn" href="#edit-modal" data-bs-toggle="modal">Edit</a></li>' +
+        '</ul>' +
+        '</div>' +
+        '</td>');
+
+    // Append the new row to the table body
+    $('#dashboard-table tbody').append(newRow);
+}
+
+
+// Function to remove a row from the Dashboard table
+function removeDashboardTableRow(id) {
+    // Find and remove the row from the table based on the ID
+    $('#dashboard-row-' + id).remove();
+}
+
+
+
+
+$(document).ready(function() {
+        // Add a click event listener to the "Delete" button
+        $('.delete-item-btn').click(function() {
+            // Get the dashboard ID from the data attribute
+            var dashboardId = $(this).data('dashboard-id');
+
+            // Confirm deletion with the user
+            if (confirm('Are you sure you want to delete this item?')) {
+                // Perform AJAX request to delete the item
+                $.ajax({
+                    url: '/delete_dashboard_item',
+                    type: 'POST',
+                    data: { 'dashboardId': dashboardId },
+                    success: function(response) {
+                        if (response.success) {
+                            // Remove the deleted row from the table
+                            $('#dashboard-row-' + dashboardId).remove();
+                        } else {
+                            alert('Failed to delete dashboard item.');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error(xhr.responseText);
+                    }
+                });
+            }
+        });
+    });
+</script>
+{% endblock extra_js %}

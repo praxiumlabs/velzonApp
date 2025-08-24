@@ -1,0 +1,107 @@
+{% extends "partials/base.html" %}
+{% block title %}API Results{% endblock title %}
+{% block extra_css %}
+    <!-- Sweetalert css -->
+    <link href="{{ url_for('static', filename='libs/sweetalert2/dist/sweetalert2.min.css') }}" rel="stylesheet" type="text/css" />
+{% endblock extra_css %}
+{% block content %}
+
+<!-- ============================================================== -->
+<!-- Start right Content here -->
+<!-- ============================================================== -->
+<div class="main-content">
+
+    <div class="page-content">
+        <div class="container-fluid">
+            <!-- start page title -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                        <h4 class="mb-sm-0">API Results</h4>
+
+                        <div class="page-title-right">
+                            <ol class="breadcrumb">
+                                <li class="breadcrumb-item"><a href="javascript: void(0);">Apps</a></li>
+                                <li class="breadcrumb-item active">Indexing API Results</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- end page title -->
+
+            <div class="row">
+                <!-- Add the SEO checking results here -->
+                <div class="col-lg-6">
+                    <h2>SEO Results</h2>
+                    <!-- Add SEO checking result details here -->
+                    <ul>
+                        {% for result in seo_results %}
+                        <li>
+                            <strong>Title:</strong> {{ result.title }}<br>
+                            <strong>Meta Description:</strong> {{ result.meta_description }}<br>
+                            <strong>H1 Tags Count:</strong> {{ result.h1_tags_count }}<br>
+                            <strong>Images with ALT:</strong> {{ result.images_with_alt }}<br>
+                            <strong>Robots.txt Exists:</strong> {{ result.robots_txt_exists }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <!-- Add the indexing results here -->
+                <div class="col-lg-6">
+                    <h2>Indexing Results</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>URL</th>
+                                <th>Indexing Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for result in indexing_results %}
+                            <tr>
+                                <td>{{ result.url }}</td>
+                                <td>{{ result.indexing_status }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <!-- Add Download as CSV button -->
+                    <button class="btn btn-primary" onclick="downloadAsCSV()">Download as CSV</button>
+                </div>
+            </div>
+            <!-- end row -->
+        </div>
+        <!-- container-fluid -->
+    </div>
+    <!-- End Page-content -->
+
+    {% block footer %}
+    {% include "partials/footer.html" %}
+    {% endblock footer %}
+</div>
+<!-- end main content-->
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+    function downloadAsCSV() {
+        var csv = [];
+        var rows = document.querySelectorAll("table tr");
+        for (var i = 0; i < rows.length; i++) {
+            var row = [], cols = rows[i].querySelectorAll("td, th");
+            for (var j = 0; j < cols.length; j++)
+                row.push(cols[j].innerText);
+            csv.push(row.join(","));
+        }
+        var csvContent = "data:text/csv;charset=utf-8," + csv.join("\n");
+        var encodedUri = encodeURI(csvContent);
+        var link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "indexing_results.csv");
+        document.body.appendChild(link);
+        link.click();
+    }
+</script>
+{% endblock extra_js %}

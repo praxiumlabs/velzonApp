@@ -1,0 +1,206 @@
+{% extends "partials/base.html" %}
+{% block title %}Index API{% endblock title %}
+{% block extra_css %}
+    <!-- Sweetalert css -->
+    <link href="{{ url_for('static' ,filename='libs/sweetalert2/dist/sweetalert2.min.css')}}" rel="stylesheet" type="text/css" />
+    <!-- DataTables CSS -->
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.11.5/css/jquery.dataTables.min.css">
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- DataTables JavaScript -->
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+
+    <!-- Bootstrap JS (if not included already) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock extra_css %}
+{% block content %}
+<style>
+    .jsonKey{
+        max-width: 100px; 
+        white-space: nowrap; 
+        overflow: hidden; 
+        text-overflow: ellipsis;
+    }
+</style>
+<!-- ============================================================== -->
+<!-- Start right Content here -->
+<!-- ============================================================== -->
+<div class="main-content">
+    <div class="page-content">
+        <div class="container-fluid">
+            <!-- start page title -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                        <h4 class="mb-sm-0">Index API</h4>
+                        <div class="page-title-right">
+                            <ol class="breadcrumb">
+                                <li class="breadcrumb-item"><a href="javascript: void(0);">Apps</a></li>
+                                <li class="breadcrumb-item active">Index API</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- end page title -->
+            <div class="row">
+                <!-- Add the indexing page content here -->
+                <div class="col-lg-12">
+                    <div class="container mt-5">
+                        <h3>Select Account</h3>
+                        <div class="mb-3">
+                            <label for="websiteSelect" class="form-label">Select Website:</label>
+                            <select class="form-select" id="websiteSelect" name="websiteSelect">
+                                {% if dashboard_items %}
+                                    {% for dashboardItem in dashboard_items %}
+                                        <option>{{ dashboardItem.name }}</option>
+                                    {% endfor %}
+                                {% else %}
+                                    <option value="">No items found</option>
+                                {% endif %}
+                            </select>
+                        </div>
+                        <br><br>
+                        <h3>Select Action</h3>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="actionRadio" id="requestIndexing" value="requestIndexing" checked>
+                                <label class="form-check-label" for="requestIndexing">
+                                    Request Indexing/Update
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="actionRadio" id="removeIndexing" value="removeIndexing">
+                                <label class="form-check-label" for="removeIndexing">
+                                    Remove Indexing
+                                </label>
+                            </div>
+                        </div>
+                        <br><br>
+                        <h3>Enter URLs (one Per Line)</h3>
+                        <div class="mb-3">
+                            <textarea class="form-control" id="urlsInput" name="urlsInput" rows="5"></textarea>
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="submitIndexingRequest()">Submit</button>
+                    </div>
+                    <br><br>
+                    <!-- Display indexing and SEO results in tables -->
+                    <div id="indexingAndSeoResults" class="container mt-5">
+                        <h3>Indexing and SEO Results</h3>
+                        <table id="resultsTable" class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>URL</th>
+                                    <th>Indexing Status</th>
+                                    <th>Notify Time</th>
+                                    <th>Error Message</th>
+                                    <th>Title</th>
+                                    <th>Meta Description</th>
+                                    <th>H1 Tags Count</th>
+                                    <th>Images With Alt</th>
+                                    <th>Robots.txt Exists</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                        <a id="downloadLink" class="btn btn-primary" href="#" download="indexing_and_seo_results.csv">Download CSV</a>
+                    </div>
+                </div>
+                <!-- end col -->
+            </div>
+            <!-- end row -->
+        </div>
+        <!-- container-fluid -->
+    </div>
+    <!-- End Page-content -->
+    {% block footer %}
+    {% include "partials/footer.html" %}
+    {% endblock footer %}
+</div>
+<!-- end main content-->
+{% endblock content %}
+{% block extra_js %}
+<script>
+    function submitIndexingRequest() {
+        var selectedWebsite = $('#websiteSelect').val();
+        var selectedAction = $('input[name="actionRadio"]:checked').val();
+        var urlsInput = $('#urlsInput').val();
+
+        // Perform AJAX request to handle indexing logic
+        $.ajax({
+            url: '/handle_indexing_request',
+            type: 'POST',
+            data: {
+                'selectedWebsite': selectedWebsite,
+                'selectedAction': selectedAction,
+                'urlsInput': urlsInput
+            },
+            success: function (response) {
+                // Handle the response and update UI
+                if (response.success) {
+                    // Clear existing table data
+                    $('#resultsTable tbody').empty();
+
+                    // Populate table with indexing and SEO results
+                    var resultsTable = $('#resultsTable').DataTable();
+                    $.each(response.indexing_results, function (i, indexingResult) {
+                        resultsTable.row.add([
+                            indexingResult.url,
+                            indexingResult.indexing_status,
+                            indexingResult.notify_time,
+                            indexingResult.error_message,
+                            response.seo_results[i].title,
+                            response.seo_results[i].meta_description,
+                            response.seo_results[i].h1_tags_count,
+                            response.seo_results[i].images_with_alt,
+                            response.seo_results[i].robots_txt_exists ? 'Yes' : 'No'
+                        ]).draw();
+                    });
+
+                    // Generate and set download link for CSV
+                    var csvContent = generateCSV(response.indexing_results, response.seo_results);
+                    $('#downloadLink').attr('href', 'data:text/csv;charset=utf-8,' + encodeURIComponent(csvContent));
+                    $('#downloadLink').attr('download', 'indexing_and_seo_results.csv');
+                } else {
+                    // Show error message if indexing request failed
+                    $('#indexingAndSeoResults').html('<p>Error: ' + response.message + '</p>');
+                }
+            },
+            error: function (xhr, status, error) {
+                // Handle AJAX errors
+                console.error(xhr.responseText);
+                // Show error message if AJAX request failed
+                $('#indexingAndSeoResults').html('<p>Error: ' + error + '</p>');
+            }
+        });
+    }
+
+    // Function to generate CSV content
+    function generateCSV(indexingResults, seoResults) {
+        var csvContent = 'URL,Indexing Status,Notify Time,Error Message,Title,Meta Description,H1 Tags Count,Images With Alt,Robots.txt Exists\n';
+        $.each(indexingResults, function (i, indexingResult) {
+            var url = indexingResult.url;
+            var indexingStatus = indexingResult.indexing_status;
+            var notifyTime = indexingResult.notify_time;
+            var errorMessage = indexingResult.error_message;
+            var seoResult = seoResults[i];
+            var title = seoResult.title || '';
+            var metaDescription = seoResult.meta_description || '';
+            var h1TagsCount = seoResult.h1_tags_count || '';
+            var imagesWithAlt = seoResult.images_with_alt || '';
+            var robotsTxtExists = seoResult.robots_txt_exists ? 'Yes' : 'No';
+
+            csvContent += '"' + url + '","' + indexingStatus + '","' + notifyTime + '","' + errorMessage + '","' + title + '","' + metaDescription + '","' + h1TagsCount + '","' + imagesWithAlt + '","' + robotsTxtExists + '"\n';
+        });
+        return csvContent;
+    }
+
+    // Initialize DataTable
+    $(document).ready(function () {
+        $('#resultsTable').DataTable();
+    });
+</script>
+{% endblock extra_js %}
